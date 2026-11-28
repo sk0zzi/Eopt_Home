@@ -12,6 +12,7 @@ The integration pulls your existing room and device setup from your Eopt Home (o
 ## Features
 
 - **Lights & Dimmers** - On/off control for relay lights and `0–100%` brightness control for dimmers (automatically restoring the previous brightness level when turned back on)
+- **Switches** - On/off control for non-lighting outputs when the Sensio project supplies on, off, and status functions and a compatible `sensio_lib` release is installed
 - **Thermostats** - Set and read temperatures (and relative humidity on thermostats equipped with a humidity sensor)
 - **Live state feedback** - Listens to the X1 controller's real-time event stream, so lights, dimmers or thermostats changed via physical wall switches update in Home Assistant immediately
 - **Zone (Room) grouping** - Creates a Home Assistant device for each Sensio zone so you can assign a whole room of lights to your chosen Home Assistant Area in one place
@@ -53,5 +54,23 @@ You will be prompted for:
 
 > **Tip:** The hub can be difficult to spot on your local network if you don't already know its IP. In my case the hostname started with something like `X-1...`. 
 
+
+### Test switch support locally
+
+Use this checkout together with a sibling checkout of `sensio_lib` that implements
+`Hub.get_switches()`. The published `sensio_lib==1.6.2` pin does not support these
+switches. Copying only the integration to a production system will not add them.
+
+From this repository, with Python 3.14 and `uv` installed:
+
+```sh
+uv venv --python 3.14 .venv
+uv pip install --python .venv/bin/python -r requirements_dev.txt -e '../sensio_lib[dev]'
+.venv/bin/python -m pytest -q tests/test_switch.py
+```
+
+The test uses synthetic relay data and does not connect to a controller. The
+repository's devcontainer and `scripts/develop` also support testing with the
+editable library without changing the dependency pin.
 
 Feedback / reporting issues are welcome!
