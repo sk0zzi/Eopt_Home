@@ -54,23 +54,4 @@ You will be prompted for:
 
 > **Tip:** The hub can be difficult to spot on your local network if you don't already know its IP. In my case the hostname started with something like `X-1...`. 
 
-
-### Test switch support locally
-
-Use this checkout together with a sibling checkout of `sensio_lib` that implements
-`Hub.get_switches()`. The published `sensio_lib==1.6.2` pin does not support these
-switches. Copying only the integration to a production system will not add them.
-
-From this repository, with Python 3.14 and `uv` installed:
-
-```sh
-uv venv --python 3.14 .venv
-uv pip install --python .venv/bin/python -r requirements_dev.txt -e '../sensio_lib[dev]'
-.venv/bin/python -m pytest -q tests/test_switch.py
-```
-
-The test uses synthetic relay data and does not connect to a controller. The
-repository's devcontainer and `scripts/develop` also support testing with the
-editable library without changing the dependency pin.
-
 Feedback / reporting issues are welcome!
