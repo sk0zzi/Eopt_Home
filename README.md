@@ -12,6 +12,7 @@ The integration pulls your existing room and device setup from your Eopt Home (o
 ## Features
 
 - **Lights & Dimmers** - On/off control for relay lights and `0–100%` brightness control for dimmers (automatically restoring the previous brightness level when turned back on)
+- **Switches** - On/off control for non-lighting outputs when the Sensio project supplies on, off, and status functions and a compatible `sensio_lib` release is installed
 - **Thermostats** - Set and read temperatures (and relative humidity on thermostats equipped with a humidity sensor)
 - **Live state feedback** - Listens to the X1 controller's real-time event stream, so lights, dimmers or thermostats changed via physical wall switches update in Home Assistant immediately
 - **Zone (Room) grouping** - Creates a Home Assistant device for each Sensio zone so you can assign a whole room of lights to your chosen Home Assistant Area in one place
@@ -52,6 +53,5 @@ You will be prompted for:
 | **Enable power reporting** | Choose if you want entities created for reporting power usage that is received from the controller |
 
 > **Tip:** The hub can be difficult to spot on your local network if you don't already know its IP. In my case the hostname started with something like `X-1...`. 
-
 
 Feedback / reporting issues are welcome!
