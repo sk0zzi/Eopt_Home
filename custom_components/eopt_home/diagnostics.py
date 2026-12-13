@@ -76,6 +76,16 @@ def _serialize_hub(hub: Hub) -> dict[str, Any]:
                 }
                 for light in hub.get_lights()
             ],
+            "switches": [
+                {
+                    "unique_id": switch.unique_id,
+                    "name": switch.name,
+                    "zone_id": switch.zone_id,
+                    "zone_name": switch.zone_name,
+                    "state": switch.state.value,
+                }
+                for switch in hub.get_switches()
+            ],
             "dimmers": [
                 {
                     "unique_id": dimmer.unique_id,
@@ -96,12 +106,27 @@ def _serialize_hub(hub: Hub) -> dict[str, Any]:
                     "state": thermostat.state.value,
                     "current_temperature": thermostat.current_temperature,
                     "target_temperature": thermostat.target_temperature,
+                    "local_offset": thermostat.local_offset,
+                    "effective_target_temperature": thermostat.effective_target_temperature,
                     "in_error_mode": thermostat.in_error_mode,
                     "last_hour_heating": thermostat.last_hour_heating,
                     "has_humidity": thermostat.has_humidity,
                     "humidity": thermostat.humidity,
                 }
                 for thermostat in hub.get_thermostats()
+            ],
+            "sensors": [
+                {
+                    "unique_id": sensor.unique_id,
+                    "name": sensor.name,
+                    "kind": sensor.kind.value,
+                    "unit": sensor.unit,
+                    "zone_id": sensor.zone_id,
+                    "zone_name": sensor.zone_name,
+                    "state": sensor.state.value,
+                    "value": sensor.value,
+                }
+                for sensor in hub.get_sensors()
             ],
             "scenes": [
                 {
