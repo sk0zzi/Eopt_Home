@@ -129,6 +129,14 @@ class SensioThermostatEntity(ClimateEntity):
         return self._thermostat.target_temperature
 
     @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return local adjustment wheel offset and effective setpoint attributes."""
+        return {
+            "local_offset": self._thermostat.local_offset,
+            "effective_target_temperature": self._thermostat.effective_target_temperature,
+        }
+
+    @property
     def hvac_action(self) -> HVACAction | None:
         """Return the current running hvac operation."""
         if self._thermostat.is_heating is None:

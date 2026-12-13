@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime, timedelta
 import logging
 import time
@@ -13,12 +14,18 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfElectricCurrent,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
-from sensio_lib import Hub, Thermostat
+from sensio_lib import Hub, Sensor, SensorKind, Thermostat
 
 from .const import CONF_ENABLE_POWER_REPORTING, DOMAIN
 from .helpers import device_info
@@ -26,6 +33,52 @@ from .helpers import device_info
 _LOGGER = logging.getLogger(__name__)
 
 _ENERGY_UPDATE_INTERVAL = timedelta(seconds=60)
+
+_POWER_SENSOR_KINDS = {
+    SensorKind.POWER,
+    SensorKind.ENERGY,
+    SensorKind.CURRENT,
+}
+
+_SENSOR_SPEC: dict[
+    SensorKind, tuple[SensorDeviceClass, str, SensorStateClass, int, str]
+] = {
+    SensorKind.POWER: (
+        SensorDeviceClass.POWER,
+        UnitOfPower.WATT,
+        SensorStateClass.MEASUREMENT,
+        1,
+        "Power",
+    ),
+    SensorKind.ENERGY: (
+        SensorDeviceClass.ENERGY,
+        UnitOfEnergy.KILO_WATT_HOUR,
+        SensorStateClass.TOTAL_INCREASING,
+        2,
+        "Energy",
+    ),
+    SensorKind.CURRENT: (
+        SensorDeviceClass.CURRENT,
+        UnitOfElectricCurrent.AMPERE,
+        SensorStateClass.MEASUREMENT,
+        1,
+        "Current",
+    ),
+    SensorKind.TEMPERATURE: (
+        SensorDeviceClass.TEMPERATURE,
+        UnitOfTemperature.CELSIUS,
+        SensorStateClass.MEASUREMENT,
+        1,
+        "Temperature",
+    ),
+    SensorKind.HUMIDITY: (
+        SensorDeviceClass.HUMIDITY,
+        PERCENTAGE,
+        SensorStateClass.MEASUREMENT,
+        1,
+        "Humidity",
+    ),
+}
 
 
 def _base_thermostat_label(thermostat: Thermostat) -> str:
@@ -40,7 +93,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Eopt Home power, energy, and humidity sensors from a config entry."""
+    """Set up Eopt Home power, energy, current, temperature, and humidity sensors."""
     enable_power_reporting = entry.options.get(
         CONF_ENABLE_POWER_REPORTING,
         entry.data.get(CONF_ENABLE_POWER_REPORTING, True),
@@ -50,13 +103,14 @@ async def async_setup_entry(
         ent_reg = er.async_get(hass)
         for reg_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
             if reg_entry.domain == "sensor" and reg_entry.unique_id.endswith(
-                ("_power", "_energy")
+                ("_power", "_energy", "_current")
             ):
                 ent_reg.async_remove(reg_entry.entity_id)
-        _LOGGER.debug("Thermostat power/energy reporting is disabled in options")
+        _LOGGER.debug("Power/energy reporting is disabled in options")
 
     data = hass.data[DOMAIN][entry.entry_id]
     hub: Hub = data["hub"]
+    entity_map: dict = data["entity_map"]
     sensor_entities: dict[Thermostat, list[SensorEntity]] = data["sensor_entities"]
 
     entities: list[SensorEntity] = []
@@ -72,6 +126,21 @@ async def async_setup_entry(
             entities.append(
                 SensioThermostatHumiditySensor(thermostat, entry, sensor_entities)
             )
+
+    hub_sensors = list(hub.get_sensors()) if hasattr(hub, "get_sensors") else []
+    name_counts = Counter((s.zone_id, s.name) for s in hub_sensors)
+    for sensor in hub_sensors:
+        if not enable_power_reporting and sensor.kind in _POWER_SENSOR_KINDS:
+            continue
+        disambiguate = name_counts[(sensor.zone_id, sensor.name)] > 1
+        entities.append(
+            SensioAnalogueSensor(
+                sensor,
+                entry,
+                entity_map,
+                disambiguate_name=disambiguate,
+            )
+        )
 
     if entities:
         async_add_entities(entities)
@@ -244,4 +313,47 @@ class SensioThermostatHumiditySensor(SensorEntity):
     def native_value(self) -> float | None:
         """Return the current measured relative humidity in %."""
         return self._thermostat.humidity
+
+
+class SensioAnalogueSensor(SensorEntity):
+    """Representation of a Sensio CEMU energy/power/current or standalone sensor."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        sensor: Sensor,
+        entry: ConfigEntry,
+        entity_map: dict,
+        *,
+        disambiguate_name: bool = False,
+    ) -> None:
+        """Initialize the analogue/energy sensor entity."""
+        self._sensor = sensor
+        self._entity_map = entity_map
+        device_class, unit, state_class, precision, label = _SENSOR_SPEC[sensor.kind]
+        self._attr_device_class = device_class
+        self._attr_native_unit_of_measurement = unit
+        self._attr_state_class = state_class
+        self._attr_suggested_display_precision = precision
+        self._attr_unique_id = f"{DOMAIN}_{sensor.unique_id}_{sensor.kind.value}"
+        self._attr_name = (
+            f"{sensor.name} {label}" if disambiguate_name else sensor.name
+        )
+        self._attr_device_info = device_info(
+            entry, sensor.zone_id, sensor.zone_name
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Register this entity for push state updates."""
+        self._entity_map[self._sensor] = self
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Unregister from push state updates."""
+        self._entity_map.pop(self._sensor, None)
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the latest sensor value."""
+        return self._sensor.value
 
