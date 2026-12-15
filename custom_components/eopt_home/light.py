@@ -41,11 +41,19 @@ async def async_setup_entry(
     hub: Hub = data["hub"]
     entity_map: dict = data["entity_map"]
 
+    controller_device_id = data.get("controller_device_id")
+
     entities: list[LightEntity] = [
-        SensioLightEntity(light, entry, entity_map) for light in hub.get_lights()
+        SensioLightEntity(
+            light, entry, entity_map, via_device_id=controller_device_id
+        )
+        for light in hub.get_lights()
     ]
     entities.extend(
-        SensioDimmerEntity(dimmer, entry, entity_map) for dimmer in hub.get_dimmers()
+        SensioDimmerEntity(
+            dimmer, entry, entity_map, via_device_id=controller_device_id
+        )
+        for dimmer in hub.get_dimmers()
     )
     async_add_entities(entities)
     _LOGGER.debug("Added %d Eopt Home light/dimmer entities", len(entities))
@@ -58,13 +66,22 @@ class SensioLightEntity(LightEntity):
     _attr_supported_color_modes = {ColorMode.ONOFF}
     _attr_color_mode = ColorMode.ONOFF
 
-    def __init__(self, light: Light, entry: ConfigEntry, entity_map: dict) -> None:
+    def __init__(
+        self,
+        light: Light,
+        entry: ConfigEntry,
+        entity_map: dict,
+        *,
+        via_device_id: str | None = None,
+    ) -> None:
         """Initialize the light entity."""
         self._light = light
         self._entity_map = entity_map
         self._attr_unique_id = f"{DOMAIN}_{light.unique_id}"
         self._attr_name = light.name
-        self._attr_device_info = device_info(entry, light.zone_id, light.zone_name)
+        self._attr_device_info = device_info(
+            entry, light.zone_id, light.zone_name, via_device_id=via_device_id
+        )
 
     async def async_added_to_hass(self) -> None:
         """Register this entity for push state updates."""
@@ -95,13 +112,22 @@ class SensioDimmerEntity(LightEntity):
     _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
     _attr_color_mode = ColorMode.BRIGHTNESS
 
-    def __init__(self, dimmer: Dimmer, entry: ConfigEntry, entity_map: dict) -> None:
+    def __init__(
+        self,
+        dimmer: Dimmer,
+        entry: ConfigEntry,
+        entity_map: dict,
+        *,
+        via_device_id: str | None = None,
+    ) -> None:
         """Initialize the dimmer entity."""
         self._dimmer = dimmer
         self._entity_map = entity_map
         self._attr_unique_id = f"{DOMAIN}_{dimmer.unique_id}"
         self._attr_name = dimmer.name
-        self._attr_device_info = device_info(entry, dimmer.zone_id, dimmer.zone_name)
+        self._attr_device_info = device_info(
+            entry, dimmer.zone_id, dimmer.zone_name, via_device_id=via_device_id
+        )
 
     async def async_added_to_hass(self) -> None:
         """Register this entity for push state updates."""

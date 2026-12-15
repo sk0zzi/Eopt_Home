@@ -27,7 +27,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
-from .helpers import device_info, get_environment
+from .helpers import device_info, device_info_kwargs, get_environment
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,11 +64,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             f"Unexpected error setting up hub at {hub_ip}"
         ) from err
 
+    device_registry = dr.async_get(hass)
+    controller_device = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        **device_info_kwargs(device_info(entry)),
+    )
+
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
         "hub": hub,
         "entity_map": {},  # Device -> primary Entity
         "sensor_entities": {},  # Thermostat -> list of sensor entities
+        "controller_device_id": controller_device.id,
     }
 
     def _on_state_change(device):
@@ -83,12 +90,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             sensor_entity.schedule_update_ha_state()
 
     hub.set_state_callback(_on_state_change)
-
-    device_registry = dr.async_get(hass)
-    device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id,
-        **device_info(entry),
-    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
