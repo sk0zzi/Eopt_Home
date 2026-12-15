@@ -21,6 +21,7 @@ The integration pulls your existing room and device setup from your Eopt Home (o
 - **Sync button** - Re-fetch your project data from the Eopt Home cloud at any time (only automatically done at first run)
 - **Error reporting** - Integration will report issues back to home assistant if the controller reports issues
 - **Power, energy & analogue sensors** - Optional Power (`W`), Energy (`kWh`), and Current (`A`) sensors for thermostats, CEMU energy meters, and Smart Meters for the Home Assistant Energy Dashboard (toggled in settings), plus standalone temperature (`°C`) and humidity (`%`) sensors
+- **Push-button events** - Exposes Home Assistant `event` entities for physical xComfort/Sensio wall push-button inputs (`short_up`, `short_down`, `hold_up_start`, `hold_up_stop`, `hold_down_start`, `hold_down_stop`), discovered dynamically on first press and preserved across restarts
 
 ## Installation
 
