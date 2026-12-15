@@ -29,8 +29,17 @@ async def async_setup_entry(
     if get_switches is None:
         # sensio_lib 1.6.2 does not yet expose these outputs.
         return
+    controller_device_id = data.get("controller_device_id")
     async_add_entities(
-        [SensioSwitchEntity(relay, entry, data["entity_map"]) for relay in get_switches()]
+        [
+            SensioSwitchEntity(
+                relay,
+                entry,
+                data["entity_map"],
+                via_device_id=controller_device_id,
+            )
+            for relay in get_switches()
+        ]
     )
 
 
@@ -40,13 +49,22 @@ class SensioSwitchEntity(SwitchEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, relay: Relay, entry: ConfigEntry, entity_map: dict) -> None:
+    def __init__(
+        self,
+        relay: Relay,
+        entry: ConfigEntry,
+        entity_map: dict,
+        *,
+        via_device_id: str | None = None,
+    ) -> None:
         """Initialize and associate the switch with its Sensio zone."""
         self._relay = relay
         self._entity_map = entity_map
         self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_{relay.unique_id}"
         self._attr_name = relay.name
-        self._attr_device_info = device_info(entry, relay.zone_id, relay.zone_name)
+        self._attr_device_info = device_info(
+            entry, relay.zone_id, relay.zone_name, via_device_id=via_device_id
+        )
 
     async def async_added_to_hass(self) -> None:
         """Register the entity for state updates from the hub."""

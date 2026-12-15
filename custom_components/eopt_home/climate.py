@@ -34,8 +34,12 @@ async def async_setup_entry(
     hub: Hub = data["hub"]
     entity_map: dict = data["entity_map"]
 
+    controller_device_id = data.get("controller_device_id")
+
     entities = [
-        SensioThermostatEntity(thermostat, entry, entity_map)
+        SensioThermostatEntity(
+            thermostat, entry, entity_map, via_device_id=controller_device_id
+        )
         for thermostat in hub.get_thermostats()
     ]
     async_add_entities(entities)
@@ -56,6 +60,8 @@ class SensioThermostatEntity(ClimateEntity):
         thermostat: Thermostat,
         entry: ConfigEntry,
         entity_map: dict,
+        *,
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the thermostat entity."""
         self._thermostat = thermostat
@@ -71,7 +77,7 @@ class SensioThermostatEntity(ClimateEntity):
         self._attr_max_temp = thermostat.max_temp
         self._attr_target_temperature_step = thermostat.temp_step
         self._attr_device_info = device_info(
-            entry, thermostat.zone_id, thermostat.zone_name
+            entry, thermostat.zone_id, thermostat.zone_name, via_device_id=via_device_id
         )
         self._last_error_mode: bool | None = None
 

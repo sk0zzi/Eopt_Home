@@ -112,19 +112,35 @@ async def async_setup_entry(
     hub: Hub = data["hub"]
     entity_map: dict = data["entity_map"]
     sensor_entities: dict[Thermostat, list[SensorEntity]] = data["sensor_entities"]
+    controller_device_id = data.get("controller_device_id")
 
     entities: list[SensorEntity] = []
     for thermostat in hub.get_thermostats():
         if enable_power_reporting:
             entities.append(
-                SensioThermostatPowerSensor(thermostat, entry, sensor_entities)
+                SensioThermostatPowerSensor(
+                    thermostat,
+                    entry,
+                    sensor_entities,
+                    via_device_id=controller_device_id,
+                )
             )
             entities.append(
-                SensioThermostatEnergySensor(thermostat, entry, sensor_entities)
+                SensioThermostatEnergySensor(
+                    thermostat,
+                    entry,
+                    sensor_entities,
+                    via_device_id=controller_device_id,
+                )
             )
         if thermostat.has_humidity:
             entities.append(
-                SensioThermostatHumiditySensor(thermostat, entry, sensor_entities)
+                SensioThermostatHumiditySensor(
+                    thermostat,
+                    entry,
+                    sensor_entities,
+                    via_device_id=controller_device_id,
+                )
             )
 
     hub_sensors = list(hub.get_sensors()) if hasattr(hub, "get_sensors") else []
@@ -139,6 +155,7 @@ async def async_setup_entry(
                 entry,
                 entity_map,
                 disambiguate_name=disambiguate,
+                via_device_id=controller_device_id,
             )
         )
 
@@ -161,6 +178,8 @@ class SensioThermostatPowerSensor(SensorEntity):
         thermostat: Thermostat,
         entry: ConfigEntry,
         sensor_entities: dict[Thermostat, list[SensorEntity]],
+        *,
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the thermostat power sensor."""
         self._thermostat = thermostat
@@ -169,7 +188,7 @@ class SensioThermostatPowerSensor(SensorEntity):
         base_label = _base_thermostat_label(thermostat)
         self._attr_name = f"{base_label} Power"
         self._attr_device_info = device_info(
-            entry, thermostat.zone_id, thermostat.zone_name
+            entry, thermostat.zone_id, thermostat.zone_name, via_device_id=via_device_id
         )
 
     async def async_added_to_hass(self) -> None:
@@ -202,6 +221,8 @@ class SensioThermostatEnergySensor(RestoreSensor):
         thermostat: Thermostat,
         entry: ConfigEntry,
         sensor_entities: dict[Thermostat, list[SensorEntity]],
+        *,
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the thermostat energy sensor."""
         self._thermostat = thermostat
@@ -210,7 +231,7 @@ class SensioThermostatEnergySensor(RestoreSensor):
         base_label = _base_thermostat_label(thermostat)
         self._attr_name = f"{base_label} Energy"
         self._attr_device_info = device_info(
-            entry, thermostat.zone_id, thermostat.zone_name
+            entry, thermostat.zone_id, thermostat.zone_name, via_device_id=via_device_id
         )
         self._total_kwh: float = 0.0
         self._last_update_mono: float | None = None
@@ -288,6 +309,8 @@ class SensioThermostatHumiditySensor(SensorEntity):
         thermostat: Thermostat,
         entry: ConfigEntry,
         sensor_entities: dict[Thermostat, list[SensorEntity]],
+        *,
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the thermostat humidity sensor."""
         self._thermostat = thermostat
@@ -296,7 +319,7 @@ class SensioThermostatHumiditySensor(SensorEntity):
         base_label = _base_thermostat_label(thermostat)
         self._attr_name = f"{base_label} Humidity"
         self._attr_device_info = device_info(
-            entry, thermostat.zone_id, thermostat.zone_name
+            entry, thermostat.zone_id, thermostat.zone_name, via_device_id=via_device_id
         )
 
     async def async_added_to_hass(self) -> None:
@@ -327,6 +350,7 @@ class SensioAnalogueSensor(SensorEntity):
         entity_map: dict,
         *,
         disambiguate_name: bool = False,
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the analogue/energy sensor entity."""
         self._sensor = sensor
@@ -341,7 +365,7 @@ class SensioAnalogueSensor(SensorEntity):
             f"{sensor.name} {label}" if disambiguate_name else sensor.name
         )
         self._attr_device_info = device_info(
-            entry, sensor.zone_id, sensor.zone_name
+            entry, sensor.zone_id, sensor.zone_name, via_device_id=via_device_id
         )
 
     async def async_added_to_hass(self) -> None:
