@@ -17,7 +17,7 @@ The integration pulls your existing room and device setup from your Eopt Home (o
 - **Live state feedback** - Listens to the X1 controller's real-time event stream, so lights, dimmers, switches, sensors, or thermostats changed via physical wall switches update in Home Assistant immediately
 - **Zone (Room) grouping** - Creates a Home Assistant device for each Sensio zone so you can assign a whole room of lights to your chosen Home Assistant Area in one place
 - **Automatic reconnect** - Automatically reconnects with exponential backoff if the network connection to the X1 controller drops
-- **Scenes** - Activate house-level scenes configured in your xComfort project
+- **Scenes** - Activate house-level and custom scenes configured in your xComfort project
 - **Sync button** - Re-fetch your project data from the Eopt Home cloud at any time (only automatically done at first run)
 - **Error reporting** - Integration will report issues back to home assistant if the controller reports issues
 - **Power, energy & analogue sensors** - Optional Power (`W`), Energy (`kWh`), and Current (`A`) sensors for thermostats, CEMU energy meters, and Smart Meters for the Home Assistant Energy Dashboard (toggled in settings), plus standalone temperature (`°C`) and humidity (`%`) sensors
