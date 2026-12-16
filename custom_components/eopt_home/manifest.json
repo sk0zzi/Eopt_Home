@@ -8,6 +8,6 @@
     "iot_class": "local_push",
     "issue_tracker": "https://github.com/sk0zzi/Eopt_Home/issues",
     "loggers": ["sensio_lib"],
-    "requirements": ["sensio_lib==1.7.1"],
-    "version": "1.6.0"
+    "requirements": ["sensio_lib==1.8.1"],
+    "version": "1.7.0"
 }

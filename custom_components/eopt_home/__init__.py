@@ -31,7 +31,15 @@ from .helpers import device_info, device_info_kwargs, get_environment
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[str] = ["light", "scene", "button", "climate", "sensor", "switch"]
+PLATFORMS: list[str] = [
+    "light",
+    "scene",
+    "button",
+    "climate",
+    "sensor",
+    "switch",
+    "event",
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -76,6 +84,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "entity_map": {},  # Device -> primary Entity
         "sensor_entities": {},  # Thermostat -> list of sensor entities
         "controller_device_id": controller_device.id,
+        "input_handler": None,
     }
 
     def _on_state_change(device):
@@ -89,7 +98,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for sensor_entity in entry_data["sensor_entities"].get(device, ()):
             sensor_entity.schedule_update_ha_state()
 
+    def _on_input_event(input_event):
+        """Forward library type-11 input events to the event platform."""
+        entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+        if entry_data is None:
+            return
+        handler = entry_data.get("input_handler")
+        if handler is not None:
+            handler(input_event)
+
     hub.set_state_callback(_on_state_change)
+    if (set_input_callback := getattr(hub, "set_input_callback", None)) is not None:
+        set_input_callback(_on_input_event)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
