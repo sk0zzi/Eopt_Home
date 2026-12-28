@@ -15,12 +15,20 @@
                     "use_ha_pilot": "Enable this if you are using the HA-Pilot environment in Eopt Home instead of the default Unity environment.",
                     "enable_power_reporting": "Create Power (W), Energy (kWh), and Current (A) sensors for heated floor thermostats and energy meters for use in the Home Assistant Energy Dashboard."
                 }
+            },
+            "project": {
+                "title": "Select project",
+                "description": "Choose the Eopt Home project that you wish to use.",
+                "data": {
+                    "project_name": "Project"
+                }
             }
         },
         "error": {
             "cannot_connect": "Failed to connect to the hub",
             "invalid_hub": "Could not connect to a valid Eopt Home hub at this IP address",
             "invalid_auth": "Invalid username or password",
+            "no_projects": "No projects on EOPT home were found for this account",
             "unknown": "An unexpected error occurred"
         },
         "abort": {
