@@ -187,6 +187,10 @@ def test_thermostat_exposes_local_offset_and_effective_target_attributes():
     assert entity.extra_state_attributes == {
         "local_offset": None,
         "effective_target_temperature": None,
+        "active_mode": "comfort",
+        "comfort_temperature": None,
+        "saving_temperature": None,
+        "frost_protection_temperature": None,
     }
 
     t.update_from_rsn(RsnMessage(47352, "TH_Gjesterom021", 7, 1, 0.0, 20.0, 17.7, -3.1))
@@ -195,4 +199,69 @@ def test_thermostat_exposes_local_offset_and_effective_target_attributes():
     assert entity.extra_state_attributes == {
         "local_offset": -3.1,
         "effective_target_temperature": 16.9,
+        "active_mode": "comfort",
+        "comfort_temperature": None,
+        "saving_temperature": None,
+        "frost_protection_temperature": None,
     }
+
+
+def _guest_thermostat(socket_manager):
+    return Thermostat(
+        unique_id="47352",
+        name="Guest room Thermostat",
+        zone_id="z-guest",
+        thermostat_address=47352,
+        therm_sc_address=47353,
+        set_heat_address=47354,
+        therm_cur_address=47355,
+        socket_manager=socket_manager,
+        zone_name="Guest room",
+    )
+
+
+def test_thermostat_exposes_mode_setpoints_and_active_mode():
+    t = _guest_thermostat(AsyncMock())
+    entity = SensioThermostatEntity(t, SimpleNamespace(entry_id="test-entry", data={}), {})
+
+    t.update_from_rsn(RsnMessage(47353, "M_Gjesterom021_Sc", 23, 1, 0.0, 21.0, 18.0, 10.0))
+    t.update_from_rsn(RsnMessage(47355, "M_Gjesterom021_Cur", 23, 1, 0.0, 1.0))
+
+    attrs = entity.extra_state_attributes
+    assert attrs["active_mode"] == "saving"
+    assert (attrs["comfort_temperature"], attrs["saving_temperature"], attrs["frost_protection_temperature"]) == (
+        21.0,
+        18.0,
+        10.0,
+    )
+
+
+def test_set_mode_temperature_writes_the_requested_slot():
+    sm = MagicMock()
+    sm.send_command = AsyncMock()
+    t = _guest_thermostat(sm)
+    entity = SensioThermostatEntity(t, SimpleNamespace(entry_id="test-entry", data={}), {})
+
+    asyncio.run(entity.async_set_mode_temperature("saving", 17.0))
+
+    sent = [c.args[0] for c in sm.send_command.call_args_list]
+    assert sent[0] == "set_value 47353 1 17"
+    assert "new_state 47354 0" not in sent  # Comfort is active; Saving is stored, not activated
+
+
+def test_set_mode_temperature_rejects_out_of_range():
+    from homeassistant.exceptions import ServiceValidationError
+    import pytest
+
+    t = _guest_thermostat(AsyncMock())
+    entity = SensioThermostatEntity(t, SimpleNamespace(entry_id="test-entry", data={}), {})
+
+    with pytest.raises(ServiceValidationError):
+        asyncio.run(entity.async_set_mode_temperature("comfort", 40.0))
+
+
+async def test_set_mode_temperature_service_is_registered(hass):
+    from custom_components.eopt_home.climate import async_setup_services
+
+    async_setup_services(hass)
+    assert hass.services.has_service(DOMAIN, "set_mode_temperature")

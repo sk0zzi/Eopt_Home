@@ -1,0 +1,22 @@
+set_mode_temperature:
+  target:
+    entity:
+      integration: eopt_home
+      domain: climate
+  fields:
+    mode:
+      required: true
+      selector:
+        select:
+          options:
+            - comfort
+            - saving
+            - frost_protection
+    temperature:
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 35
+          step: 0.5
+          unit_of_measurement: "°C"

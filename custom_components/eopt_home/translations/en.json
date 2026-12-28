@@ -53,5 +53,26 @@
             "title": "{name} thermostat is in security mode",
             "description": "The thermostat in **{name}** is in security/error mode (`ErrorMode`), likely because the room temperature sensor lost connection or ran out of battery. While in security mode, the floor heating runs on a fallback safety timer and no live room temperature is available."
         }
+    },
+    "services": {
+        "set_mode_temperature": {
+            "name": "Set mode temperature",
+            "description": "Sets the Comfort, Saving or Frost Protect setpoint of a thermostat. A mode that is not active keeps running its program; the new value is used the next time the controller switches to it.",
+            "fields": {
+                "mode": {
+                    "name": "Mode",
+                    "description": "Which setpoint to change: comfort, saving or frost_protection."
+                },
+                "temperature": {
+                    "name": "Temperature",
+                    "description": "The new setpoint in °C (0.5 °C steps)."
+                }
+            }
+        }
+    },
+    "exceptions": {
+        "temperature_out_of_range": {
+            "message": "{temperature} °C is outside the thermostat's range ({min_temp}–{max_temp} °C)."
+        }
     }
 }
