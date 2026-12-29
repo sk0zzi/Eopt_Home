@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from homeassistant.components.climate import (
+    DOMAIN as CLIMATE_DOMAIN,
     ClimateEntity,
     ClimateEntityFeature,
     HVACAction,
@@ -14,14 +15,43 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.service import async_register_platform_entity_service
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from sensio_lib import Hub, Thermostat
+from sensio_lib import Hub, Thermostat, ThermostatMode
+import voluptuous as vol
 
 from .const import DOMAIN
 from .helpers import device_info
 
 _LOGGER = logging.getLogger(__name__)
+
+SERVICE_SET_MODE_TEMPERATURE = "set_mode_temperature"
+ATTR_MODE = "mode"
+# Service/attribute names for the three ThermSc setpoint slots.
+MODES = {
+    "comfort": ThermostatMode.COMFORT,
+    "saving": ThermostatMode.SAVING,
+    "frost_protection": ThermostatMode.FROST_PROTECTION,
+}
+MODE_NAMES = {mode: name for name, mode in MODES.items()}
+
+
+@callback
+def async_setup_services(hass: HomeAssistant) -> None:
+    """Register eopt_home.set_mode_temperature for the climate entities."""
+    async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_SET_MODE_TEMPERATURE,
+        entity_domain=CLIMATE_DOMAIN,
+        schema={
+            vol.Required(ATTR_MODE): vol.In(list(MODES)),
+            vol.Required(ATTR_TEMPERATURE): vol.Coerce(float),
+        },
+        func="async_set_mode_temperature",
+    )
 
 
 async def async_setup_entry(
@@ -140,6 +170,10 @@ class SensioThermostatEntity(ClimateEntity):
         return {
             "local_offset": self._thermostat.local_offset,
             "effective_target_temperature": self._thermostat.effective_target_temperature,
+            "active_mode": MODE_NAMES.get(self._thermostat.active_mode),
+            "comfort_temperature": self._thermostat.comfort_temperature,
+            "saving_temperature": self._thermostat.saving_temperature,
+            "frost_protection_temperature": self._thermostat.frost_protection_temperature,
         }
 
     @property
@@ -156,3 +190,21 @@ class SensioThermostatEntity(ClimateEntity):
         """Set new target temperature."""
         if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
             await self._thermostat.set_temperature(float(temperature))
+
+    async def async_set_mode_temperature(self, mode: str, temperature: float) -> None:
+        """Set the Comfort, Saving or Frost Protect setpoint, active or not.
+
+        Writing a slot that is not active doesn't change the active mode; the
+        new value is used the next time the controller's program switches to it.
+        """
+        if not self.min_temp <= temperature <= self.max_temp:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="temperature_out_of_range",
+                translation_placeholders={
+                    "temperature": f"{temperature:g}",
+                    "min_temp": f"{self.min_temp:g}",
+                    "max_temp": f"{self.max_temp:g}",
+                },
+            )
+        await self._thermostat.set_mode_temperature(MODES[mode], temperature)

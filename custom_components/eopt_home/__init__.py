@@ -7,6 +7,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import Store
 from sensio_lib import (
@@ -30,6 +31,17 @@ from .const import (
 from .helpers import device_info, device_info_kwargs, get_environment
 
 _LOGGER = logging.getLogger(__name__)
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Register the integration's services (eopt_home.set_mode_temperature)."""
+    from .climate import async_setup_services
+
+    async_setup_services(hass)
+    return True
+
 
 PLATFORMS: list[str] = [
     "light",
