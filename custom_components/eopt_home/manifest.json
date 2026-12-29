@@ -9,5 +9,5 @@
     "issue_tracker": "https://github.com/sk0zzi/Eopt_Home/issues",
     "loggers": ["sensio_lib"],
     "requirements": ["sensio_lib==1.8.4"],
-    "version": "1.7.3"
+    "version": "1.7.4"
 }
