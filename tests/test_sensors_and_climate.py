@@ -187,7 +187,7 @@ def test_thermostat_exposes_local_offset_and_effective_target_attributes():
     assert entity.extra_state_attributes == {
         "local_offset": None,
         "effective_target_temperature": None,
-        "active_mode": "comfort",
+        "active_mode": None,
         "comfort_temperature": None,
         "saving_temperature": None,
         "frost_protection_temperature": None,
@@ -199,7 +199,7 @@ def test_thermostat_exposes_local_offset_and_effective_target_attributes():
     assert entity.extra_state_attributes == {
         "local_offset": -3.1,
         "effective_target_temperature": 16.9,
-        "active_mode": "comfort",
+        "active_mode": None,
         "comfort_temperature": None,
         "saving_temperature": None,
         "frost_protection_temperature": None,
@@ -242,6 +242,7 @@ def test_set_mode_temperature_writes_the_requested_slot():
     t = _guest_thermostat(sm)
     entity = SensioThermostatEntity(t, SimpleNamespace(entry_id="test-entry", data={}), {})
 
+    t.update_from_rsn(RsnMessage(47355, "M_Gjesterom021_Cur", 23, 1, 0.0, 0.0))  # Comfort active
     asyncio.run(entity.async_set_mode_temperature("saving", 17.0))
 
     sent = [c.args[0] for c in sm.send_command.call_args_list]
